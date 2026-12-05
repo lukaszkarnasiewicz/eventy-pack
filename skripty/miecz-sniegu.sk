@@ -1,0 +1,50 @@
+# Miecz śniegu - netherytowy miecz (ostrość 5, niezniszczalność 3).
+# Prawy przycisk: fala śniegu przed siebie. Trafieni są zamrożeni na 2 s,
+# a potem spowolnieni na 10 s.
+
+options:
+    nazwa: &b&lMiecz śniegu
+    cooldown: 15
+    zasieg: 10
+    zamrozenie: 2 seconds
+    spowolnienie: 10 seconds
+
+command /mieczsniegu:
+    permission: eventy.admin
+    trigger:
+        set {_i} to netherite sword with model "eventy:miecz_sniegu" named "{@nazwa}"
+        enchant {_i} with sharpness 5
+        enchant {_i} with unbreaking 3
+        add "&7Prawy przycisk: fala śniegu" to lore of {_i}
+        give {_i} to player
+        send "&aOtrzymano: {@nazwa}" to player
+
+on right click:
+    if name of player's tool is "{@nazwa}":
+        set {_teraz} to unix timestamp of now
+        if {miecz::cd::%uuid of player%} is set:
+            if {miecz::cd::%uuid of player%} is greater than {_teraz}:
+                set {_s} to ceil({miecz::cd::%uuid of player%} - {_teraz})
+                send action bar "&cFala śniegu za &e%{_s}% s" to player
+                stop
+        set {miecz::cd::%uuid of player%} to {_teraz} + {@cooldown}
+        play sound "entity.player.hurt_freeze" with volume 1 to player
+        set {_kierunek} to vector from yaw (player's yaw) and pitch 0
+        loop {@zasieg} times:
+            set {_n} to loop-number
+            set {_l} to (location of player) offset by ({_kierunek} * {_n})
+            set {_l} to {_l} offset by vector(0, 1, 0)
+            draw 25 snowflake particles at {_l}
+            draw 5 cloud particles at {_l}
+            loop all living entities in radius 2 around {_l}:
+                if loop-entity is not player:
+                    if loop-entity is not an armor stand:
+                        if {_trafieni::*} does not contain loop-entity:
+                            add loop-entity to {_trafieni::*}
+                            apply slowness 7 to loop-entity for {@zamrozenie}
+                            play sound "block.glass.break" with volume 1 to player
+            wait 1 tick
+        wait {@zamrozenie}
+        loop {_trafieni::*}:
+            if loop-value is alive:
+                apply slowness 3 to loop-value for {@spowolnienie}

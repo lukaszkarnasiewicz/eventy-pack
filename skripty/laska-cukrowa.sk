@@ -1,0 +1,40 @@
+# Laska cukrowa - wystrzeliwuje gracza w kierunku, w którym patrzy.
+# Zasięg regulujesz zmienną {_moc} (większa wartość = dalej).
+
+options:
+    nazwa: &c&lLaska cukrowa
+    moc: 1.6
+    cooldown: 5
+    bez_spadku: 5
+
+command /laskacukrowa:
+    permission: eventy.admin
+    trigger:
+        set {_i} to stick with model "eventy:laska_cukrowa" named "{@nazwa}"
+        add "&7Prawy przycisk: wystrzał do przodu" to lore of {_i}
+        give {_i} to player
+        send "&aOtrzymano: {@nazwa}" to player
+
+on right click:
+    if name of player's tool is "{@nazwa}":
+        cancel event
+        set {_teraz} to unix timestamp of now
+        if {laska::cd::%uuid of player%} is set:
+            if {laska::cd::%uuid of player%} is greater than {_teraz}:
+                set {_s} to ceil({laska::cd::%uuid of player%} - {_teraz})
+                send action bar "&cPoczekaj jeszcze &e%{_s}% s" to player
+                stop
+        set {laska::cd::%uuid of player%} to {_teraz} + {@cooldown}
+        set {laska::spadek::%uuid of player%} to {_teraz} + {@bez_spadku}
+        set {_v} to vector from yaw (player's yaw) and pitch (player's pitch)
+        set {_v} to {_v} * {@moc}
+        add 0.3 to y component of {_v}
+        set player's velocity to {_v}
+        play sound "entity.firework_rocket.launch" with volume 1 to player
+        draw 20 happy villager particles at location of player
+
+on damage of player:
+    if damage cause is fall:
+        if {laska::spadek::%uuid of victim%} is set:
+            if {laska::spadek::%uuid of victim%} is greater than unix timestamp of now:
+                cancel event

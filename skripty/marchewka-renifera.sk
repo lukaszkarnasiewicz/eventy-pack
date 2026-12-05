@@ -1,0 +1,45 @@
+# Marchewka renifera - po zjedzeniu: speed 3, haste 3 i jump boost 3.
+# Można ją zjeść nawet przy pełnym głodzie. Cooldown: 60 s.
+
+options:
+    nazwa: &6&lMarchewka renifera
+    cooldown: 60
+    czas: 15 seconds
+
+command /marchewkarenifera:
+    permission: eventy.admin
+    trigger:
+        set {_i} to carrot with model "eventy:marchewka_renifera" named "{@nazwa}"
+        add "&7Zjedz, aby dostać speed, haste i skok 3" to lore of {_i}
+        give {_i} to player
+        send "&aOtrzymano: {@nazwa}" to player
+
+# Obejście głodu: przy pełnym pasku na ułamek sekundy obniżamy głód,
+# żeby gra pozwoliła zacząć jeść, potem przywracamy poprzednią wartość.
+on right click:
+    if name of player's tool is "{@nazwa}":
+        set {_teraz} to unix timestamp of now
+        if {marchewka::cd::%uuid of player%} is set:
+            if {marchewka::cd::%uuid of player%} is greater than {_teraz}:
+                cancel event
+                set {_s} to ceil({marchewka::cd::%uuid of player%} - {_teraz})
+                send action bar "&cMarchewka znów będzie działać za &e%{_s}% s" to player
+                stop
+        if player's food level is 20:
+            set player's food level to 19
+            wait 2 ticks
+            set player's food level to 20
+
+on consume of carrot:
+    if name of the consumed item is "{@nazwa}":
+        set {_teraz} to unix timestamp of now
+        if {marchewka::cd::%uuid of player%} is set:
+            if {marchewka::cd::%uuid of player%} is greater than {_teraz}:
+                cancel event
+                stop
+        set {marchewka::cd::%uuid of player%} to {_teraz} + {@cooldown}
+        apply speed 3 to player for {@czas}
+        apply haste 3 to player for {@czas}
+        apply jump boost 3 to player for {@czas}
+        play sound "entity.player.levelup" with volume 1 to player
+        draw 20 happy villager particles at location of player
