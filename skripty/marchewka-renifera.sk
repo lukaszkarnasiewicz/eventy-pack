@@ -10,7 +10,7 @@ command /marchewkarenifera:
     permission: eventy.admin
     trigger:
         set {_i} to carrot with model "eventy:marchewka_renifera" named "{@nazwa}"
-        add "&7Zjedz, aby dostać speed, haste i skok 3" to lore of {_i}
+        add "&7Zjedz, aby dostać speed, haste i skok 3 (nieskończona)" to lore of {_i}
         give {_i} to player
         send "&aOtrzymano: {@nazwa}" to player
 
@@ -43,3 +43,5 @@ on consume of carrot:
         apply jump boost 3 to player for {@czas}
         play sound "entity.player.levelup" with volume 1 to player
         draw 20 happy villager particles at location of player
+        # Anulowanie zjedzenia: marchewka zostaje w ekwipunku (nieskończona).
+        cancel event
